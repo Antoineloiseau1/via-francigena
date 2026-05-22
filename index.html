@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Via Francigena Toscane — Tracker de réservations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f8f1e1; --paper-dark: #ede3cc;
+  --ink: #2c1f10; --ink-light: #5a4a35;
+  --olive: #6b7c4a; --olive-dark: #4d5c30;
+  --sienna: #a04924; --sienna-dark: #7d3818;
+  --gold: #b8860b;
+  --shadow: 0 2px 8px rgba(45, 31, 16, 0.08);
+  --shadow-strong: 0 4px 16px rgba(45, 31, 16, 0.15);
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Source Sans 3', -apple-system, sans-serif;
+  background: var(--paper);
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(184, 134, 11, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(160, 73, 36, 0.04) 0%, transparent 50%);
+  color: var(--ink); margin: 0; padding: 0; min-height: 100vh; line-height: 1.5;
+}
+.container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+header { text-align: center; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px dashed var(--olive); }
+header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600; font-style: italic;
+  font-size: 2.8rem; margin: 0 0 4px;
+  color: var(--olive-dark); letter-spacing: 0.5px;
+}
+header .subtitle { font-size: 1rem; color: var(--ink-light); font-weight: 300; letter-spacing: 1.5px; text-transform: uppercase; }
+header .meta { margin-top: 16px; font-size: 0.9rem; color: var(--sienna); font-style: italic; }
+.progress-bar {
+  background: var(--paper-dark); border-radius: 100px; height: 12px; overflow: hidden;
+  margin: 24px auto 8px; max-width: 600px;
+  box-shadow: inset 0 1px 3px rgba(45, 31, 16, 0.1);
+}
+.progress-fill {
+  background: linear-gradient(90deg, var(--olive) 0%, var(--gold) 100%);
+  height: 100%; transition: width 0.5s ease; width: 0%; border-radius: 100px;
+}
+.progress-text { text-align: center; font-size: 0.85rem; color: var(--ink-light); margin-bottom: 24px; }
+.stage-card {
+  background: white; border-radius: 12px; margin-bottom: 24px;
+  box-shadow: var(--shadow); overflow: hidden;
+  border: 1px solid var(--paper-dark);
+  transition: box-shadow 0.2s;
+}
+.stage-card:hover { box-shadow: var(--shadow-strong); }
+.stage-card.confirmed { background: linear-gradient(135deg, white 0%, #f0f7e8 100%); border-color: var(--olive); }
+.stage-header {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 24px; background: var(--olive-dark); color: white;
+}
+.stage-card.confirmed .stage-header { background: linear-gradient(135deg, var(--olive-dark) 0%, var(--olive) 100%); }
+.stage-day { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 500; min-width: 100px; }
+.stage-date { font-size: 0.85rem; opacity: 0.9; font-weight: 300; letter-spacing: 1px; text-transform: uppercase; }
+.stage-location { font-family: 'Cormorant Garamond', serif; font-size: 1.7rem; font-weight: 600; flex: 1; font-style: italic; }
+.stage-distance { font-size: 0.85rem; opacity: 0.85; letter-spacing: 0.5px; }
+.stage-body { padding: 24px; }
+.plan-badge {
+  display: inline-block;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1rem; font-weight: 600;
+  background: var(--olive); color: white;
+  padding: 3px 12px; border-radius: 100px;
+  letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 12px;
+}
+.plan-badge.plan-b { background: var(--sienna); }
+.accom-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.4rem; font-weight: 600; color: var(--ink);
+  margin: 0 0 4px;
+}
+.accom-type {
+  display: inline-block; padding: 2px 10px; border-radius: 100px;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; margin-left: 8px;
+}
+.type-D { background: var(--olive); color: white; }
+.type-tarif { background: var(--gold); color: white; }
+.accom-subtype {
+  display: inline-block; font-size: 0.8rem; color: var(--ink-light);
+  font-style: italic; margin-left: 8px;
+}
+.accom-info { font-size: 0.95rem; color: var(--ink-light); margin: 8px 0 16px; line-height: 1.6; }
+.accom-info strong { color: var(--ink); }
+.contacts {
+  background: var(--paper); padding: 12px 16px; border-radius: 8px;
+  margin: 12px 0 14px; font-size: 0.9rem;
+  border-left: 3px solid var(--sienna);
+}
+.contacts div { margin: 4px 0; word-break: break-word; }
+.contacts a { color: var(--sienna-dark); text-decoration: none; font-weight: 500; }
+.contacts a:hover { text-decoration: underline; }
+.contacts .website {
+  display: inline-block; padding: 3px 10px; background: white;
+  border-radius: 6px; margin-top: 4px; font-size: 0.85rem;
+  border: 1px solid var(--paper-dark);
+}
+.distances {
+  background: linear-gradient(to right, rgba(107, 124, 74, 0.08), transparent);
+  border-left: 3px solid var(--olive);
+  padding: 10px 14px; border-radius: 6px;
+  margin: 10px 0 16px; font-size: 0.88rem;
+}
+.distances-title {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--olive-dark); font-weight: 700; margin-bottom: 6px;
+}
+.distances ul { margin: 0; padding-left: 18px; }
+.distances li { margin: 3px 0; }
+.distances .dist { font-weight: 600; color: var(--olive-dark); }
+.checkboxes {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin: 16px 0;
+}
+.checkbox-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; background: var(--paper); border-radius: 8px;
+  cursor: pointer; border: 2px solid transparent;
+  transition: all 0.2s; user-select: none;
+}
+.checkbox-item:hover { background: var(--paper-dark); transform: translateY(-1px); }
+.checkbox-item.checked { background: rgba(107, 124, 74, 0.12); border-color: var(--olive); }
+.checkbox-visual {
+  width: 22px; height: 22px;
+  border: 2px solid var(--ink-light); border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.2s; background: white;
+}
+.checkbox-item.checked .checkbox-visual { background: var(--olive); border-color: var(--olive); transform: scale(1.05); }
+.checkbox-visual svg { width: 14px; height: 14px; opacity: 0; transition: opacity 0.2s, transform 0.2s; transform: scale(0.5); }
+.checkbox-item.checked .checkbox-visual svg { opacity: 1; transform: scale(1); }
+.checkbox-label { font-size: 0.9rem; font-weight: 500; color: var(--ink); }
+.extra-fields {
+  display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 16px;
+}
+.field-group { display: flex; flex-direction: column; }
+.field-group label {
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--ink-light); margin-bottom: 4px; font-weight: 600;
+}
+.field-group input, .field-group textarea {
+  padding: 10px 12px; border: 1px solid var(--paper-dark); border-radius: 6px;
+  background: white; font-family: inherit; font-size: 0.95rem; color: var(--ink);
+  transition: border-color 0.2s, box-shadow 0.2s; resize: vertical;
+}
+.field-group input:focus, .field-group textarea:focus {
+  outline: none; border-color: var(--olive);
+  box-shadow: 0 0 0 3px rgba(107, 124, 74, 0.15);
+}
+.heart-recommended::after { content: " 🫀"; }
+.plan-b-toggle {
+  margin: 18px 0 0; padding: 12px 16px;
+  background: var(--paper);
+  border: 1px dashed var(--sienna);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem; font-weight: 500;
+  color: var(--sienna-dark);
+  display: flex; align-items: center; justify-content: space-between;
+  transition: all 0.2s; user-select: none;
+}
+.plan-b-toggle:hover { background: rgba(160, 73, 36, 0.06); border-style: solid; }
+.plan-b-toggle .chevron { transition: transform 0.3s; font-size: 1.1rem; }
+.plan-b-toggle.open .chevron { transform: rotate(180deg); }
+.plan-b-content {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s ease;
+  background: linear-gradient(135deg, #faf5ec 0%, #fef9ec 100%);
+  border-radius: 8px; margin-top: 0;
+}
+.plan-b-content.open {
+  max-height: 3000px;
+  margin-top: 12px; padding: 18px 20px;
+  border: 1px solid var(--sienna);
+}
+.actions {
+  text-align: center; margin-top: 32px; padding-top: 24px;
+  border-top: 1px dashed var(--olive);
+  display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+}
+button {
+  font-family: inherit; padding: 12px 24px;
+  border-radius: 8px; border: 1px solid var(--ink-light);
+  background: white; color: var(--ink); font-size: 0.9rem; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+}
+button:hover { background: var(--paper-dark); transform: translateY(-1px); }
+button.danger { border-color: var(--sienna); color: var(--sienna-dark); }
+button.danger:hover { background: var(--sienna); color: white; }
+.save-indicator {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--olive); color: white;
+  padding: 10px 16px; border-radius: 8px;
+  font-size: 0.85rem; font-weight: 500;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.3s, transform 0.3s;
+  box-shadow: var(--shadow-strong);
+  pointer-events: none; z-index: 1000;
+}
+.save-indicator.show { opacity: 1; transform: translateY(0); }
+footer {
+  text-align: center; color: var(--ink-light); font-size: 0.8rem;
+  margin-top: 40px; padding-top: 20px;
+  border-top: 1px dashed var(--paper-dark); font-style: italic;
+}
+
+.plan-block { margin-top: 16px; padding-top: 16px; border-top: 1px dashed rgba(160, 73, 36, 0.3); }
+.plan-block:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+
+@media (max-width: 700px) {
+  .checkboxes { grid-template-columns: 1fr; }
+  .extra-fields { grid-template-columns: 1fr; }
+  .stage-header { flex-wrap: wrap; }
+  .stage-day { min-width: auto; }
+  header h1 { font-size: 2rem; }
+}
+@media print {
+  body { background: white; }
+  .actions, .save-indicator, .plan-b-toggle { display: none; }
+  .stage-card { break-inside: avoid; }
+  .plan-b-content { max-height: none !important; padding: 18px 20px; margin-top: 12px; border: 1px solid var(--sienna); }
+}
+
+/* === Prix === */
+.price-block {
+  background: linear-gradient(to right, rgba(184, 134, 11, 0.08), transparent);
+  border-left: 3px solid var(--gold);
+  padding: 10px 14px; border-radius: 6px;
+  margin: 12px 0 14px;
+}
+.price-row {
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; margin-bottom: 4px;
+}
+.price-tag {
+  display: inline-block; padding: 3px 12px;
+  border-radius: 100px; font-weight: 600; font-size: 0.95rem;
+  font-family: 'Cormorant Garamond', serif;
+}
+.price-fixed { background: var(--gold); color: white; }
+.price-donation { background: var(--olive); color: white; }
+.price-label {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--ink-light); font-weight: 600;
+}
+.price-note { font-size: 0.82rem; color: var(--ink-light); font-style: italic; }
+
+/* === Bouton choisir === */
+.choose-btn {
+  width: 100%;
+  padding: 12px 18px;
+  background: var(--paper-dark);
+  border: 2px dashed var(--olive);
+  border-radius: 8px;
+  color: var(--olive-dark);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.05rem; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 14px 0;
+}
+.choose-btn:hover {
+  background: rgba(107, 124, 74, 0.15);
+  border-style: solid;
+  transform: translateY(-1px);
+}
+.choose-btn.selected {
+  background: var(--olive);
+  color: white;
+  border: 2px solid var(--olive-dark);
+  border-style: solid;
+}
+.choose-btn.selected:hover {
+  background: var(--olive-dark);
+}
+
+/* === Plan sélectionné (highlight vert) === */
+.plan-block.plan-selected {
+  background: linear-gradient(135deg, #f0f7e8 0%, #e8f0d8 100%);
+  border-left: 4px solid var(--olive);
+  margin-left: -4px;
+  padding-left: 16px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(107, 124, 74, 0.15);
+}
+.plan-block.plan-selected .plan-badge {
+  background: var(--olive-dark) !important;
+}
+
+/* === Footer flottant des totaux === */
+.totals-footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(135deg, var(--olive-dark) 0%, var(--olive) 100%);
+  color: white;
+  padding: 14px 20px;
+  box-shadow: 0 -4px 16px rgba(45, 31, 16, 0.2);
+  z-index: 900;
+  font-family: 'Source Sans 3', sans-serif;
+}
+.totals-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.totals-amounts {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+.total-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.total-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  opacity: 0.85;
+  font-weight: 500;
+}
+.total-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.total-pair .total-value {
+  color: #fef3c7;
+}
+.totals-status {
+  font-size: 0.88rem;
+  font-style: italic;
+  text-align: right;
+  flex: 1;
+  min-width: 200px;
+}
+.totals-status.complete { color: #d4f4a8; font-weight: 500; font-style: normal; }
+.totals-status.incomplete { color: rgba(255,255,255,0.85); }
+
+/* Padding global pour éviter que le footer recouvre du contenu */
+body { padding-bottom: 110px; }
+
+@media (max-width: 700px) {
+  .totals-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+  .totals-amounts { justify-content: space-around; }
+  .totals-status { text-align: center; min-width: auto; }
+  body { padding-bottom: 160px; }
+}
+
+@media print {
+  .totals-footer { position: static; box-shadow: none; }
+  .choose-btn { display: none; }
+  body { padding-bottom: 0; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+  <h1>Via Francigena</h1>
+  <div class="subtitle">Toscane · Sienne → Lucques · Juin 2026</div>
+  <div class="meta">Antoine Loiseau · 2 personnes · 6 jours de marche · 7 nuits</div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+  <div class="progress-text" id="progress-text">0 / 7 réservations confirmées</div>
+</header>
+
+<main id="stages"></main>
+
+<div class="actions">
+  <button onclick="window.print()">🖨️ Imprimer cette page</button>
+  <button class="danger" onclick="resetAll()">🗑️ Réinitialiser tout</button>
+</div>
+
+<footer>
+  Tes coches sont sauvegardées automatiquement dans ce navigateur · Aucune donnée envoyée en ligne
+  <br>Buon cammino 🥾
+</footer>
+
+</div>
+
+<div id="totals-footer" class="totals-footer"></div>
+<div class="save-indicator" id="save-indicator">✓ Sauvegardé</div>
+
+<script>
+const STAGES = [{"id": "sienne", "day": "Nuit 1", "date": "Samedi 13/06", "location": "Sienne", "distance": "Arrivée train", "plans": [{"name": "Camping Siena Colleverde", "type": "tarif", "subtype": "Camping pèlerin", "info": "<strong>Camping pèlerin</strong> · Tente, bungalows, mobile-homes · Restaurant, supérette et piscine sur place · Bus n°3 ou n°10 pour le centre. ⚠️ <strong>À 8 km du centre historique</strong> — option pour cadre nature.", "email": "info@sienacamping.com", "phone": "+39 0577 334 080", "address": "Strada di Scacciapensieri, 47 — 53100 Siena", "website": "https://www.sienacamping.com", "distances": ["🥾 Distance à la VF : <span class=\"dist\">~8 km</span> ❌ Hors tracé", "⚠️ Pour rejoindre la VF (vers Monteriggioni) le J2, prévoir bus + ~6 km à pied", "🏛️ Piazza del Campo : <span class=\"dist\">~8 km</span> (bus)", "🚂 Gare Siena FS : <span class=\"dist\">~6 km</span>"], "price": {"donation": false, "per_person": 17, "per_2": 35, "note": "Tente 2 pers : ~25-35€ · Mobil-home 2 pers : ~50-60€ · KAYAK indique ~52€/nuit en haute saison"}}, {"name": "Foresteria San Clemente ai Servi", "type": "D", "subtype": "Donation · centre", "info": "<strong>Donation libre</strong> · Comunità dei Servi di Maria · 12-18 lits en chambres triples · Cuisine commune · Check-in dès 17h · ⚠️ Reconfirmer la veille par tél. <strong>En plein centre historique.</strong>", "email": "", "phone": "+39 0577 222 633", "address": "Piazza Manzoni, 5 — 53100 Siena", "website": "https://viafrancigena.visittuscany.com/site/en/hospitality/foresteria-san-clemente-ai-servi-siena/", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (centre Sienne)", "🚂 Gare Siena FS : <span class=\"dist\">2,2 km</span>", "🏛️ Piazza del Campo : <span class=\"dist\">619 m</span>"], "price": {"donation": true, "per_person": 15, "per_2": 30, "note": "Donation libre — suggestion standard pèlerin : 12-18 €/pers"}}, {"name": "Accoglienza Santa Luisa", "type": "D", "subtype": "Donation · 0 m de la VF", "info": "<strong>Donation</strong> · Gérée par 2 sœurs (Suor Ginetta De Santi) + bénévoles · <strong>20 lits</strong> en 4 chambres · Dîner et petit-déj sur donation · Ouvert <strong>15h-18h30</strong>, toute l'année · Crédenziale OBLIGATOIRE · Réservation obligatoire. ⚠️ Pas de wifi, pas de cuisine, pas de chiens.", "email": "acc.santaluisam@libero.it", "phone": "+39 0577 21 271", "address": "Via dei Servi, 4 — 53100 Siena", "website": "https://viafrancigena.visittuscany.com/site/en/hospitality/accoglienza-santa-luisa-siena/", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (Via dei Servi)", "🏛️ Centre historique : oui", "🛏️ 20 lits — capacité confortable"], "price": {"donation": true, "per_person": 15, "per_2": 30, "note": "Donation libre · dîner et petit-déj aussi sur donation (en plus)"}}, {"name": "Comunità Santa Regina", "type": "D", "subtype": "Donation · 51 lits · accessible PMR", "info": "<strong>Donation</strong> · Comunità Santa Regina (Compagnia di Sant'Angela Merici) · <strong>51 lits</strong> · 20 sdb · Cuisine équipée · Draps fournis · Ouvert <strong>24h/24, toute l'année</strong> · Réservation obligatoire · Accessible PMR (ascenseur). ⚠️ À 3 km de la VF.", "email": "", "phone": "+39 0577 221 206", "address": "Via Bianca Piccolomini Clementini, 6 — 53100 Siena", "website": "https://viafrancigena.visittuscany.com/site/en/hospitality/comunita-santa-regina-siena/", "distances": ["🥾 Distance à la VF : <span class=\"dist\">~3 km</span> ⚠️ Hors tracé", "⚠️ Retour vers le centre / VF : ~3 km à pied ou bus", "🏛️ Centre historique : à distance", "🛏️ Grande capacité (51 lits) — quasi-garanti d'avoir de la place"], "price": {"donation": true, "per_person": 15, "per_2": 30, "note": "Donation libre · ⚠️ à 3 km de la VF"}}]}, {"id": "monteriggioni", "day": "Nuit 2", "date": "Dimanche 14/06", "location": "Monteriggioni", "distance": "18.0 km · 6h · Modérée", "plans": [{"name": "Affittacamere La Casella", "type": "tarif", "subtype": "B&B / chambres", "info": "<strong>B&B familial</strong> · Hôtes accueillants (Linda) · Possibilité tente dans le jardin · ⚠️ Accès chemin en gravier difficile, signalisation pauvre, AC parfois en option payante.", "email": "", "phone": "+39 328 483 5588", "address": "Strada di Bracciano, 12 — Monteriggioni", "website": "", "distances": ["🥾 Distance à la VF : <span class=\"dist\">~2,1 km</span> ⚠️ Hors tracé (chemin gravier)", "⚠️ +2,1 km soir + 2,1 km matin = ~4 km de marche en plus sur ce jour-là", "🏰 Castello Monteriggioni : <span class=\"dist\">2,1 km</span> (chemin gravier)", "🍽️ Restaurants : pas à proximité, dîner sur place ou en avance"], "price": {"donation": false, "per_person": 25, "per_2": 50, "note": "Chambre matrimoniale 2 pers : ~45-55€ (linge en supplément : +5€/pers)"}}, {"name": "Ospitale dei Santi Cirino e Giacomo", "type": "D", "subtype": "Donation · Abbadia a Isola (~5 km avant)", "info": "<strong>Donation</strong> · Situé à <strong>Abbadia a Isola</strong>, ~5 km AVANT Monteriggioni sur le tracé · Géré par Monteriggioni Case Accoglienza · Accueil pèlerin dans une abbaye du 11e siècle. ⚠️ <strong>Raccourcit l'étape de 5 km</strong>.", "email": "monteriggioni.caseaccoglienza@gmail.com", "phone": "+39 353 445 7274", "address": "Abbadia Isola, 4 — Abbadia a Isola (Monteriggioni)", "website": "https://viafrancigena.visittuscany.com/site/en/hospitality/ospitale-santi-cirino-giacomo-abbadia-a-isola/", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé", "⚠️ Coupe l'étape J2 à ~13 km (au lieu de 18 km) ; rallonge J3 de ~5 km", "⛪ Dans l'enceinte de l'abbaye historique"], "price": {"donation": true, "per_person": 12, "per_2": 25, "note": "Donation libre · standard ospitale pèlerin : 10-15 €/pers"}}, {"name": "Centro Giovanile Don Luigi Profeti", "type": "D", "subtype": "Donation · Castellina Scalo · ouvert occasionnel", "info": "<strong>Donation à convenir</strong> · 25 lits · Cuisine, laverie, séchoir, wifi, vélos OK · Transfert bagages sur demande · Accessible PMR (ascenseur). ⚠️ <strong>Ouverture limitée</strong> : été + Noël + Pâques + longs weekends fériés uniquement. Vérifier l'ouverture pour juin 2026. <strong>À Castellina Scalo</strong> (1,6 km de la VF).", "email": "", "phone": "+39 0577 304 214", "address": "Cast.na Scalo Stazione — 53035 Castellina Scalo (Monteriggioni)", "website": "https://viafrancigena.visittuscany.com/site/en/hospitality/centro-giovanile-don-luigi-profeti-castellina-scalo/", "distances": ["🥾 Distance à la VF : <span class=\"dist\">~1,6 km</span> ⚠️ Hors tracé (Castellina Scalo)", "⚠️ +1,6 km soir + 1,6 km matin = ~3,2 km en plus", "🏰 Castello Monteriggioni : à <span class=\"dist\">~4 km</span> au sud", "🛏️ 25 lits — capacité confortable"], "price": {"donation": true, "per_person": 12, "per_2": 25, "note": "Donation à convenir avec la paroisse · 10-15 €/pers indicatif"}}]}, {"id": "san-gimignano", "day": "Nuit 3", "date": "Lundi 15/06", "location": "San Gimignano", "distance": "31.0 km · 7h · ÉTAPE DURE", "plans": [{"name": "Camping Boschetto di Piemma", "type": "tarif", "subtype": "Villaggio del Pellegrino", "info": "<strong>Camping pèlerin</strong> · Bungalows et tentes · Restaurant, piscine, supérette sur place · Cadre boisé · ⚠️ <strong>Hors murs</strong> (2,7 km) — il faudra marcher pour visiter San Gimignano.", "email": "info@villaggiodelpellegrino.it", "phone": "+39 0577 907 134", "address": "Via S. Lucia, 38/C — 53037 San Gimignano", "website": "https://www.boschettodipiemma.it", "distances": ["🥾 Distance à la VF : <span class=\"dist\">~2,7 km</span> ⚠️ Hors murs (au sud)", "⚠️ +2,7 km soir + 2,7 km matin = ~5,4 km en plus + visite ville", "🏛️ Centre intra-muros : <span class=\"dist\">2,7 km</span> (~35 min)", "🍽️ Restaurant et piscine sur place"], "price": {"donation": false, "per_person": 24, "per_2": 48, "note": "Villaggio del Pellegrino : 24 €/pers en juin (chambre triple ensuite, sans cuisine) — réduction credenziale possible"}}, {"name": "Ospitale dei Santi Agostino e Giacomo", "type": "D", "subtype": "Donation · centre médiéval", "info": "<strong>Donation</strong> · Confraternita di San Jacopo · En plein centre médiéval, au couvent Sant'Agostino · ⚠️ <strong>Vérifier d'abord la présence d'hospitaleros</strong> (tours pas toujours complets).", "email": "segreteria@fraternitaospitalieri.it", "phone": "+39 389 027 1946", "address": "Piazza Sant'Agostino, 2 — San Gimignano", "website": "", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (Sant'Agostino)", "🏛️ Duomo / Piazza delle Erbe : <span class=\"dist\">347 m</span>", "🏰 En plein centre médiéval intra-muros"], "price": {"donation": true, "per_person": 12, "per_2": 25, "note": "Donation libre · standard Confraternita di San Jacopo : 10-15 €/pers"}}]}, {"id": "gambassi", "day": "Nuit 4", "date": "Mardi 16/06", "location": "Gambassi Terme", "distance": "13.31 km · 3h · ↗ 329m / ↘ 344m · Modérée", "plans": [{"name": "Ostello Sigerico", "type": "tarif", "subtype": "Ostello pèlerin", "heart": true, "info": "<strong>16 €/pers</strong> avec sac de couchage / 20 € chambre privée · 30 lits · Dîner et petit-déj possibles sur place · Check-in 14h-20h30 · La pépite de l'itinéraire 🫀 (reco amie).", "email": "ostello.sigerico@yahoo.com", "phone": "+39 324 796 8837", "address": "Strada Provinciale Volterrana, 33 — Pieve Santa Maria in Chianni, Gambassi", "website": "https://www.ostellosigericofrancigena.it", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (Pieve di Chianni)", "🏛️ Centre bourg Gambassi : <span class=\"dist\">440 m</span> (~5 min)", "🍽️ Restaurants & supérettes : 5 min à pied"], "price": {"donation": false, "per_person": 16, "per_2": 32, "note": "Tarif officiel : 16 €/pers en dortoir avec SDC · 20 €/pers en chambre privée"}}, {"name": "Casa Baldi", "type": "tarif", "subtype": "Appartement", "info": "<strong>15-20 €/pers</strong> · 3-4 lits dans un appartement entier · Cuisine équipée, AC, jardin · Petit-déj dans un café partenaire à côté · Simona / Matteo très accueillants.", "email": "matteobaldi1997@gmail.com", "phone": "+39 370 316 9774", "address": "Via Don Minzoni, 7 — Gambassi Terme", "website": "", "distances": ["🥾 Distance à la VF : <span class=\"dist\">~300 m</span> ✅ Très proche du tracé", "🏛️ Centre du bourg : <span class=\"dist\">en plein centre</span>", "🏠 À 440 m de l'Ostello Sigerico (5 min)"], "price": {"donation": false, "per_person": 17, "per_2": 35, "note": "15-20 €/pers · appartement entier 3-4 lits avec cuisine équipée"}}]}, {"id": "san-miniato", "day": "Nuit 5", "date": "Mercredi 17/06", "location": "San Miniato", "distance": "23.7 km · 6h · ↗ 231m / ↘ 406m · Modérée", "plans": [{"name": "Ostello di San Miniato", "type": "tarif", "subtype": "Ostello pèlerin", "info": "<strong>16,20 €/pers avec credenziale</strong> (vs 18 € standard) · 13 lits · Cuisine commune · Bonus pèlerin : musées municipaux à demi-tarif · Check-in 16h-18h · Réservation impérative.", "email": "ostellosanminiato@gmail.com", "phone": "+39 338 799 7004", "address": "Piazza G. Mazzini — San Miniato Alto (centre historique)", "website": "https://www.ostellosanminiato.com", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (Piazza Mazzini)", "🏛️ Centre San Miniato Alto : <span class=\"dist\">en plein centre</span>", "🍽️ Restaurant PizzAntica & cafés : ~5 min"], "price": {"donation": false, "per_person": 16, "per_2": 32, "note": "16,20 €/pers avec credenziale · 18 €/pers tarif standard"}}, {"name": "Fraternita di Misericordia di San Miniato Basso", "type": "D", "subtype": "Donation · 6 lits · San Miniato Basso", "info": "<strong>Donation</strong> · Petit dortoir de <strong>6 lits</strong> · Géré par la Misericordia · Situé à <strong>San Miniato Basso</strong> (en bas de la colline, ~3 km avant San Miniato Alto) — pratique pour ceux qui veulent couper avant la montée finale. ⚠️ Coordonnées précises à confirmer auprès du site visittuscany.", "email": "", "phone": "", "address": "San Miniato Basso (vérifier l'adresse exacte)", "website": "https://viafrancigena.visittuscany.com/site/en/hospitality/fraternita-misericordia-san-miniato-basso/", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (San Miniato Basso)", "⚠️ ⬇️ Coupe la montée finale vers San Miniato Alto (~3 km à pied avec dénivelé évité)", "🏛️ Centre San Miniato Alto : <span class=\"dist\">~3 km</span> (en bas)", "⚠️ Coupe la montée vers San Miniato Alto"], "price": {"donation": true, "per_person": 12, "per_2": 25, "note": "Donation libre · standard Misericordia : 10-15 €/pers"}}]}, {"id": "altopascio", "day": "Nuit 6", "date": "Jeudi 18/06", "location": "Altopascio", "distance": "29.53 km · 6h · ↗ 173m / ↘ 283m · Long mais plat", "plans": [{"name": "Foresteria La Pistacchia", "type": "D", "subtype": "Donation · centre", "info": "<strong>Donation libre</strong> · 10 lits en dortoirs · Sdb partagées · Accessible PMR · Ouvert toute l'année · Géré par Sentieri di Felicità Odv · Bar et resto sur la piazza même.", "email": "accoglienzesdfodv@gmail.com", "phone": "+39 338 495 7991", "address": "Piazza Ricasoli, 31/32 — Altopascio centre", "website": "", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (Piazza Ricasoli)", "🏛️ Centre Altopascio (Piazza Ospitalieri) : <span class=\"dist\">82 m</span>", "🍽️ Bars, restos, supérette : sur la piazza"], "price": {"donation": true, "per_person": 12, "per_2": 25, "note": "Donation libre · Sentieri di Felicità OdV · standard 10-15 €/pers"}}, {"name": "Il Picchio Verde", "type": "tarif", "subtype": "Agriturismo familial", "info": "<strong>Agriturismo Samuel & Elena</strong> · Appartement entièrement équipé · Note 4.7/5 · <strong>Bonus : les hôtes amènent en voiture au point de reprise du chemin</strong> · 3 km après Altopascio sur la route de Lucques.", "email": "artemisiagiovannelli@gmail.com", "phone": "+39 335 766 3272", "address": "Via dei Sandroni, 16 — Torre Salese (Altopascio)", "website": "", "distances": ["🥾 Distance à la VF : <span class=\"dist\">~0 m</span> ✅ Sur le tracé (3 km après Altopascio vers Lucques)", "⚠️ ⬇️ Raccourcit J7 (Altopascio→Lucques) de ~3 km", "🏛️ Centre Altopascio : <span class=\"dist\">2,7 km</span> (à l'est)", "🍽️ Repas autonome obligatoire (cuisine équipée)"], "price": {"donation": false, "per_person": 32, "per_2": 65, "note": "À partir de 59€/nuit · chambre triple avec sdb + petit-déj italien · ~60-70€ pour 2"}}]}, {"id": "lucques", "day": "Nuit 7", "date": "Vendredi 19/06", "location": "Lucques", "distance": "18.6 km · 4h · ↗ 30m / ↘ 30m · Facile", "plans": [{"name": "Pellegrinaio San Davino", "type": "D", "subtype": "Donation · centre", "info": "<strong>Donation libre</strong> · 12-15 lits (dortoir + chambre PMR) · Pas de dîner sur place · Lits superposés, douches chaudes, AC · Parking vélos · Cuisine équipée micro-ondes/plaque · <strong>Ouvert toute l'année</strong> · Accueil jusqu'à 20h · Marco / Bruno très accueillants.", "email": "sandavino@luccatranoi.it", "phone": "+39 366 106 2641", "address": "Via San Leonardo, 12 — Lucca (centre historique)", "website": "https://www.luccatranoi.it", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (Via San Leonardo)", "🚂 Stazione Lucca (train 20/06) : <span class=\"dist\">1,2 km</span> (~15 min)", "🏛️ Centre historique intra-muros : en plein centre"], "price": {"donation": true, "per_person": 15, "per_2": 30, "note": "Donation libre · 12-18 €/pers indicatif · pas de dîner sur place"}}, {"name": "Foresteria del Pellegrino di Lucca", "type": "D", "subtype": "Donation · Misericordia · 18 lits", "info": "<strong>Donation libre</strong> · Arciconfraternita di Misericordia di Lucca · <strong>18 lits</strong> en 4 dortoirs (3 en hiver) · 2 appartements avec cuisine équipée · 3 sdb · Wi-Fi, laverie, vélos OK, chiens OK · Ouvert <strong>14h30-18h30</strong> · Toute l'année <em>sauf dernière semaine d'octobre (Lucca Comics)</em>.", "email": "", "phone": "+39 0583 409 546", "address": "Via Cesare Battisti, 2 — 55100 Lucca", "website": "https://www.misericordialucca.org/index.php/foresteria", "distances": ["🥾 Distance à la VF : <span class=\"dist\">50 m</span> ✅ Sur le tracé (Via Cesare Battisti)", "🏛️ Centre historique intra-muros : oui", "🚂 Stazione Lucca : à pied"], "price": {"donation": true, "per_person": 15, "per_2": 30, "note": "Donation libre · Misericordia de Lucques · dîner/petit-déj sur demande (en sup)"}}, {"name": "Ostello San Nicolao", "type": "D", "subtype": "Donation · 10 lits · centre", "info": "<strong>Donation</strong> · Géré par 5 bénévoles (Donatella Bertolacci & Stefano Landucci) · Order Canonici Regolari Lateranensi · <strong>10 lits</strong> en 4 chambres (3 doubles + 1 quadruple) · <strong>Dîner possible sur réservation</strong> · Ouvert toute l'année dès 15h · Chiens OK, vélos OK. ⚠️ Pas de cuisine, pas de wifi.", "email": "", "phone": "+39 331 131 1522", "address": "Via San Nicolao, 76 — 55100 Lucca", "website": "https://viafrancigena.visittuscany.com/site/en/hospitality/ostello-san-nicolao-lucca/", "distances": ["🥾 Distance à la VF : <span class=\"dist\">100 m</span> ✅ Très proche du tracé", "🏛️ Centre historique intra-muros : oui", "🛏️ Petit ostello cosy (10 lits)"], "price": {"donation": true, "per_person": 15, "per_2": 30, "note": "Donation libre · dîner sur réservation possible (en sup)"}}, {"name": "Ospitale di San Martino e San Giacomo", "type": "D", "subtype": "Donation · rite du lavement des pieds", "info": "<strong>Donation · INCLUT dîner + nuit + petit-déj + lavement des pieds</strong> (rite ancien d'accueil) · 16 lits · <strong>Actif depuis 1076 !</strong> · Ouvert <strong>1 mai - 30 sept</strong> · Pas de réservation à l'avance, appeler le jour même.", "email": "", "phone": "+39 333 446 1186", "address": "Via della Rosa, 38 — derrière le Palazzo Arcivescovile, Lucca", "website": "", "distances": ["🥾 Distance à la VF : <span class=\"dist\">0 m</span> ✅ Sur le tracé (Via della Rosa, centre)", "🚂 Stazione Lucca : <span class=\"dist\">301 m</span> (~5 min)", "🏛️ Cathédrale San Martino : à côté", "🏠 À 871 m du Pellegrinaio San Davino"], "price": {"donation": true, "per_person": 20, "per_2": 40, "note": "Donation INCLUT dîner + nuit + petit-déj + lavement des pieds · donation suggérée généreuse 18-25 €/pers"}}]}];
+
+const STORAGE_KEY = 'francigena-tracker-v4';
+
+function loadState() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : {};
+  } catch (e) { return {}; }
+}
+
+function saveState(state) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    showSaveIndicator();
+  } catch (e) { console.error('Save failed', e); }
+}
+
+let saveTimeout;
+function showSaveIndicator() {
+  const indicator = document.getElementById('save-indicator');
+  indicator.classList.add('show');
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => indicator.classList.remove('show'), 1500);
+}
+
+let state = loadState();
+
+function renderAccomBlock(stage, planKey, plan) {
+  const stateKey = `${stage.id}_${planKey}`;
+  const s = state[stateKey] || {};
+  const isSelected = state[`${stage.id}_selected`] === planKey;
+  const emailLine = plan.email
+    ? `<div>✉️ <a href="mailto:${plan.email}">${plan.email}</a></div>`
+    : `<div>✉️ <em style="color:var(--ink-light)">Pas d'email — téléphone uniquement</em></div>`;
+  const websiteLine = plan.website
+    ? `<div>🌐 <a class="website" href="${plan.website}" target="_blank" rel="noopener">${plan.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></div>`
+    : '';
+
+  // Bloc prix
+  const p = plan.price || {};
+  const priceBadge = p.donation
+    ? `<span class="price-tag price-donation">~${p.per_person}€/pers · ~${p.per_2}€ pour 2</span>`
+    : `<span class="price-tag price-fixed">${p.per_person}€/pers · ${p.per_2}€ pour 2</span>`;
+  const priceBlock = p.per_person ? `
+    <div class="price-block">
+      <div class="price-row">${priceBadge}<span class="price-label">${p.donation ? 'Donation suggérée' : 'Tarif indicatif'}</span></div>
+      ${p.note ? `<div class="price-note">${p.note}</div>` : ''}
+    </div>
+  ` : '';
+
+  // Bouton choisir
+  const chooseBtn = `
+    <button class="choose-btn ${isSelected ? 'selected' : ''}" data-stage="${stage.id}" data-plan="${planKey}">
+      ${isSelected
+        ? `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><polyline points="2,7 6,11 12,3"/></svg> Plan retenu pour cette nuit`
+        : `Choisir ce plan pour cette nuit`}
+    </button>
+  `;
+
+  return `
+    <div class="accom-name ${plan.heart ? 'heart-recommended' : ''}">
+      ${plan.name}
+      <span class="accom-type type-${plan.type === 'D' ? 'D' : 'tarif'}">
+        ${plan.type === 'D' ? 'Donation' : 'Tarif fixe'}
+      </span>
+      ${plan.subtype ? `<span class="accom-subtype">${plan.subtype}</span>` : ''}
+    </div>
+    <div class="accom-info">${plan.info}</div>
+
+    ${priceBlock}
+
+    <div class="contacts">
+      <div>📍 ${plan.address}</div>
+      ${emailLine}
+      <div>📞 <a href="tel:${plan.phone.replace(/\s/g,'')}">${plan.phone}</a></div>
+      ${websiteLine}
+    </div>
+
+    <div class="distances">
+      <div class="distances-title">📐 Distances clés</div>
+      <ul>${plan.distances.map(d => `<li>${d}</li>`).join('')}</ul>
+    </div>
+
+    ${chooseBtn}
+
+    <div class="checkboxes">
+      <label class="checkbox-item ${s.emailSent ? 'checked' : ''}" data-key="${stateKey}" data-field="emailSent">
+        <span class="checkbox-visual">
+          <svg viewBox="0 0 14 14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,7 6,11 12,3"/>
+          </svg>
+        </span>
+        <span class="checkbox-label">Email envoyé</span>
+      </label>
+      <label class="checkbox-item ${s.replied ? 'checked' : ''}" data-key="${stateKey}" data-field="replied">
+        <span class="checkbox-visual">
+          <svg viewBox="0 0 14 14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,7 6,11 12,3"/>
+          </svg>
+        </span>
+        <span class="checkbox-label">Réponse reçue</span>
+      </label>
+      <label class="checkbox-item ${s.confirmed ? 'checked' : ''}" data-key="${stateKey}" data-field="confirmed" data-stage="${stage.id}" data-plan="${planKey}">
+        <span class="checkbox-visual">
+          <svg viewBox="0 0 14 14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,7 6,11 12,3"/>
+          </svg>
+        </span>
+        <span class="checkbox-label">Réservation confirmée</span>
+      </label>
+    </div>
+
+    <div class="extra-fields">
+      <div class="field-group">
+        <label>Prix annoncé / convenu</label>
+        <input type="text" data-key="${stateKey}" data-field="price" placeholder="ex: 32€ pour 2" value="${s.price || ''}">
+      </div>
+      <div class="field-group">
+        <label>Notes (heure, dîner, contact, etc.)</label>
+        <textarea data-key="${stateKey}" data-field="notes" rows="2" placeholder="Notes libres...">${s.notes || ''}</textarea>
+      </div>
+    </div>
+  `;
+}
+
+function planLetter(i) { return String.fromCharCode(65 + i); }
+
+function renderStages() {
+  const container = document.getElementById('stages');
+  container.innerHTML = STAGES.map(stage => {
+    const isConfirmed = stage.plans.some((_, i) => state[`${stage.id}_plan${i}`]?.confirmed);
+    const backupsOpen = state[`${stage.id}_backupsOpen`] || false;
+    const planA = stage.plans[0];
+    const backups = stage.plans.slice(1);
+
+    const selectedPlan = state[`${stage.id}_selected`];
+
+    // Helper qui wrap chaque plan dans un container avec classe "selected" si choisi
+    const wrapPlan = (planKey, badge, html) => {
+      const isSel = selectedPlan === planKey;
+      return `
+        <div class="plan-block ${isSel ? 'plan-selected' : ''}" data-plan-block="${stage.id}-${planKey}">
+          ${badge}
+          ${html}
+        </div>
+      `;
+    };
+
+    const planAHtml = wrapPlan('plan0',
+      '<div class="plan-badge">Plan A — choix principal</div>',
+      renderAccomBlock(stage, 'plan0', planA)
+    );
+
+    const backupsHtmlWithSel = backups.map((plan, idx) => {
+      const i = idx + 1;
+      return wrapPlan(`plan${i}`,
+        `<div class="plan-badge plan-b">Plan ${planLetter(i)} — backup</div>`,
+        renderAccomBlock(stage, `plan${i}`, plan)
+      );
+    }).join('');
+
+    const backupsToggleNew = backups.length === 0 ? '' : `
+      <div class="plan-b-toggle ${backupsOpen ? 'open' : ''}" data-stage-toggle="${stage.id}">
+        <span>📋 Voir ${backups.length} plan${backups.length > 1 ? 's' : ''} alternatif${backups.length > 1 ? 's' : ''} (backup${backups.length > 1 ? 's' : ''})</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="plan-b-content ${backupsOpen ? 'open' : ''}" id="backups-${stage.id}">
+        ${backupsHtmlWithSel}
+      </div>
+    `;
+
+    return `
+      <div class="stage-card ${isConfirmed ? 'confirmed' : ''} ${selectedPlan ? 'has-selection' : ''}" id="card-${stage.id}">
+        <div class="stage-header">
+          <div>
+            <div class="stage-day">${stage.day}</div>
+            <div class="stage-date">${stage.date}</div>
+          </div>
+          <div class="stage-location" style="text-align:right;">
+            ${stage.location}
+            <div class="stage-distance">${stage.distance}</div>
+          </div>
+        </div>
+        <div class="stage-body">
+          ${planAHtml}
+          ${backupsToggleNew}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  attachListeners();
+  updateProgress();
+}
+
+function attachListeners() {
+  document.querySelectorAll('.checkbox-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      const key = el.dataset.key;
+      const field = el.dataset.field;
+      if (!state[key]) state[key] = {};
+      state[key][field] = !state[key][field];
+      saveState(state);
+      el.classList.toggle('checked');
+      if (field === 'confirmed') {
+        const stageId = el.dataset.stage;
+        const card = document.getElementById(`card-${stageId}`);
+        const stage = STAGES.find(s => s.id === stageId);
+        const anyConfirmed = stage.plans.some((_, i) => state[`${stageId}_plan${i}`]?.confirmed);
+        if (anyConfirmed) card.classList.add('confirmed');
+        else card.classList.remove('confirmed');
+      }
+      updateProgress();
+    });
+  });
+
+  document.querySelectorAll('input[type="text"], textarea').forEach(el => {
+    el.addEventListener('input', () => {
+      const key = el.dataset.key;
+      const field = el.dataset.field;
+      if (!state[key]) state[key] = {};
+      state[key][field] = el.value;
+      saveState(state);
+    });
+  });
+
+  document.querySelectorAll('.plan-b-toggle').forEach(el => {
+    el.addEventListener('click', () => {
+      const stageId = el.dataset.stageToggle;
+      const content = document.getElementById(`backups-${stageId}`);
+      const isOpen = content.classList.contains('open');
+      content.classList.toggle('open');
+      el.classList.toggle('open');
+      state[`${stageId}_backupsOpen`] = !isOpen;
+      saveState(state);
+    });
+  });
+
+  // Boutons "Choisir ce plan"
+  document.querySelectorAll('.choose-btn').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      const stageId = el.dataset.stage;
+      const planKey = el.dataset.plan;
+      const currentSelection = state[`${stageId}_selected`];
+      // Toggle : re-cliquer sur le même plan désélectionne
+      state[`${stageId}_selected`] = currentSelection === planKey ? null : planKey;
+      saveState(state);
+      renderStages(); // re-render pour mettre à jour highlights et totaux
+    });
+  });
+}
+
+function updateProgress() {
+  const confirmed = STAGES.filter(s =>
+    s.plans.some((_, i) => state[`${s.id}_plan${i}`]?.confirmed)
+  ).length;
+  const total = STAGES.length;
+  const pct = (confirmed / total) * 100;
+  document.getElementById('progress-fill').style.width = `${pct}%`;
+  document.getElementById('progress-text').textContent =
+    `${confirmed} / ${total} réservation${confirmed > 1 ? 's' : ''} confirmée${confirmed > 1 ? 's' : ''}`;
+
+  updateTotalsFooter();
+}
+
+function updateTotalsFooter() {
+  let totalPerPerson = 0;
+  let totalFor2 = 0;
+  let selectedCount = 0;
+  const missingStages = [];
+
+  STAGES.forEach(stage => {
+    const sel = state[`${stage.id}_selected`];
+    if (!sel) {
+      missingStages.push(stage.location);
+      return;
+    }
+    const idx = parseInt(sel.replace('plan', ''), 10);
+    const plan = stage.plans[idx];
+    if (plan && plan.price) {
+      selectedCount++;
+      totalPerPerson += plan.price.per_person || 0;
+      totalFor2 += plan.price.per_2 || 0;
+    }
+  });
+
+  const footer = document.getElementById('totals-footer');
+  if (!footer) return;
+
+  const isComplete = selectedCount === STAGES.length;
+  const statusText = isComplete
+    ? `✓ Toutes les ${STAGES.length} nuits sélectionnées`
+    : `${selectedCount}/${STAGES.length} nuits sélectionnées — restants : ${missingStages.join(', ')}`;
+
+  footer.innerHTML = `
+    <div class="totals-inner">
+      <div class="totals-amounts">
+        <div class="total-item">
+          <span class="total-label">Total / pers</span>
+          <span class="total-value">~${totalPerPerson}€</span>
+        </div>
+        <div class="total-item total-pair">
+          <span class="total-label">Total pour 2</span>
+          <span class="total-value">~${totalFor2}€</span>
+        </div>
+      </div>
+      <div class="totals-status ${isComplete ? 'complete' : 'incomplete'}">${statusText}</div>
+    </div>
+  `;
+}
+
+function resetAll() {
+  if (confirm('Effacer toutes les coches, prix et notes ? Cette action est irréversible.')) {
+    state = {};
+    localStorage.removeItem(STORAGE_KEY);
+    renderStages();
+  }
+}
+
+renderStages();
+</script>
+
+</body>
+</html>
